@@ -1359,25 +1359,24 @@
         let bestList = [];
 
         for (const m of candidates) {
-          // 找出针对 m 最致命的玩家封锁格（m 前往出口方向上的最短路邻居 + m 的其他高权重邻居）
-          const threatSet = new Set();
-          for (const u of nb[m]) {
-            if (!blocked[u] && u !== m) threatSet.add(u);
-          }
-          // 模拟玩家封锁每一个潜在威胁格，取猫面临的最坏情况
-          let worstAfterBlock = 1e15;
-          if (threatSet.size === 0) {
-            worstAfterBlock = -1e12;
-          } else {
-            for (const blk of threatSet) {
-              blocked[blk] = 1;
-              const post = bfsFromEdges(n, blocked);
-              blocked[blk] = 0;
-              const d = post.dist[m];
-              const w = post.ways[m];
-              const val = (d >= INF ? -1e9 : -d * 100000 + Math.min(w, 9999) * 10) + openDegree(n, blocked, m);
-              if (val < worstAfterBlock) worstAfterBlock = val;
+          // 最短路之外的封锁不影响距离和路径数，至多减少一个邻格，
+          // 不会比封锁最短路上的第一个邻格更不利。沿距离递减方向收集全部威胁。
+          const routes = new Set([m]);
+          for (const u of routes) {
+            for (const v of nb[u]) {
+              if (dist[v] === dist[u] - 1) routes.add(v);
             }
+          }
+          let worstAfterBlock = Infinity;
+          for (const blk of routes) {
+            if (blk === m) continue;
+            blocked[blk] = 1;
+            const post = bfsFromEdges(n, blocked);
+            const d = post.dist[m];
+            const w = post.ways[m];
+            const val = (d >= INF ? -1e9 : -d * 100000 + Math.min(w, 9999) * 10) + openDegree(n, blocked, m);
+            blocked[blk] = 0;
+            if (val < worstAfterBlock) worstAfterBlock = val;
           }
           // 轻微偏好当前最短步数
           const tieBias = (minDist - dist[m]) * 500 + ways[m] * 2;
