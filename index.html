@@ -1532,7 +1532,11 @@
         } catch (_) { return def; }
       }
       function saveJSON(k, v) {
-        try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
+        try {
+          const raw = JSON.stringify(v);
+          localStorage.setItem(k, raw);
+          return raw;
+        } catch (_) {}
       }
 
       let themeCfg = { dark: true, hue: 270 };
@@ -1554,6 +1558,7 @@
       let elapsedMs = 0;
       let timerStarted = false;
       let lastTick = 0;
+      let lastSave;
       let dialogClosable = true;
       let dialogReturnFocus = null;
 
@@ -2053,7 +2058,7 @@
         for (let i = 0; i < s.blocked.length; i++) {
           if (s.blocked[i] && !s.fixedMap[i]) playerBlocks.push(i);
         }
-        saveJSON(STORAGE.save, {
+        lastSave = saveJSON(STORAGE.save, {
           mode: G.mode,
           seed: s.board.seed,
           endlessLevel: G.endlessLevel,
@@ -2156,8 +2161,9 @@
               endlessScore: saved.endlessScore || 0,
               endlessTraps: saved.endlessTraps || 0
             };
+            lastSave = JSON.stringify(saved);
             elapsedMs = saved.elapsedMs || 0;
-            timerStarted = state.moves > 0 && !state.over;
+            timerStarted = (state.moves > 0 || elapsedMs > 0) && !state.over;
             buildBoardDOM();
             renderHUD();
             if (state.over) {
@@ -2189,6 +2195,7 @@
         if (s.blocked[idx]) return;
 
         clearHint();
+        if (!timerStarted) lastTick = performance.now();
         timerStarted = true;
         const res = applyPlayerMove(s, idx);
         if (!res) return;
@@ -2636,6 +2643,17 @@
 
         const val2El = $('#val2');
         lastTick = performance.now();
+        document.addEventListener('visibilitychange', () => {
+          const now = performance.now();
+          const dt = now - lastTick;
+          lastTick = now;
+          if (!document.hidden || !timerStarted || !G || G.state.over || G.mode === 'endless') return;
+          if (!$('#scrim').classList.contains('show')) elapsedMs += dt;
+          // 切到后台时只更新本页的存档，不覆盖其他标签页的新进度。
+          try {
+            if (lastSave && localStorage.getItem(STORAGE.save) === lastSave) persistGame();
+          } catch (_) {}
+        });
         setInterval(() => {
           const now = performance.now();
           const dt = now - lastTick;
