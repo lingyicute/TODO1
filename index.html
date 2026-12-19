@@ -1549,6 +1549,7 @@
       let G = null;          // current game wrapper
       let hexEls = [];       // DOM buttons per cell
       let catEl = null;
+      let resultTimer = 0;
       let hintTimer = 0;
       let hintIdx = -1;
       let elapsedMs = 0;
@@ -2067,6 +2068,7 @@
       }
 
       function startNewGame(mode, opts = {}) {
+        clearTimeout(resultTimer);
         clearHint();
         closeMenu();
         const m = MODES[mode] ? mode : 'medium';
@@ -2095,6 +2097,7 @@
       }
 
       function restartSameBoard() {
+        clearTimeout(resultTimer);
         if (!G) return;
         clearHint();
         const { board } = G.state;
@@ -2250,7 +2253,7 @@
           persistGame();
 
           const nextLv = G.endlessLevel + 1;
-          setTimeout(() => showDialog({
+          resultTimer = setTimeout(() => showDialog({
             icon: ICON_TROPHY,
             title: `第 ${G.endlessLevel} 关围捕成功!`,
             closable: false,
@@ -2278,7 +2281,7 @@
         renderHUD();
         persistGame();
 
-        setTimeout(() => showDialog({
+        resultTimer = setTimeout(() => showDialog({
           icon: ICON_TROPHY,
           title: '围捕成功!',
           body: `<p style="text-align:center">在 ${MODES[G.mode].name} 难度仅用 ${s.moves} 步就围住了小猫！</p>
@@ -2307,7 +2310,7 @@
           renderHUD();
           persistGame();
 
-          setTimeout(() => showDialog({
+          resultTimer = setTimeout(() => showDialog({
             icon: ICON_FAIL,
             title: '小猫溜出院子了…',
             body: `<p style="text-align:center">无尽挑战止步于第 ${G.endlessLevel} 关，下次提前收紧口袋吧！</p>
@@ -2325,7 +2328,7 @@
           return;
         }
 
-        setTimeout(() => showDialog({
+        resultTimer = setTimeout(() => showDialog({
           icon: ICON_FAIL,
           title: '小猫溜走啦!',
           body: `<p style="text-align:center">差一点就堵住它了！可以重来同一张地图再试一次。</p>
@@ -2345,6 +2348,7 @@
          DIALOGS & POPOVERS
          ==================================================================== */
       function showDialog({ icon, title, body, actions, closable = true, onOpen }) {
+        clearTimeout(resultTimer);
         dialogClosable = closable;
         const dlg = $('#dialog');
         dlg.innerHTML = `<div class="d-icon">${icon || ICON_INFO}</div><h2>${title}</h2><div class="d-body">${body}</div><div class="d-actions"></div>`;
