@@ -9,7 +9,7 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let script = scripts[scripts.length - 1][1];
 script = script.replace(
   /\binit\(\);\s*\}\)\(\);\s*$/,
-  'globalThis.core = { MODES, DIFF_ORDER, ALL_MODES, INF, isEdgeCell, hexNeighborsTable, endlessSpec, getModeSpec, bfsFromEdges, catPocketSize, openDegree, generateBoard, createStateFromBoard, chooseCatMove, computeHint, applyPlayerMove, undoPlayerMove, endlessReward, mulberry32 };\n})();'
+  'globalThis.core = { MODES, DIFF_ORDER, ALL_MODES, INF, isEdgeCell, hexNeighborsTable, endlessSpec, getModeSpec, bfsFromEdges, catPocketSize, openDegree, generateBoard, createStateFromBoard, shortestPrefixes, chooseCatMove, computeHint, applyPlayerMove, undoPlayerMove, endlessReward, mulberry32 };\n})();'
 );
 assert.ok(script.includes('globalThis.core'), '未能定位 init() 结尾以导出核心函数');
 
@@ -250,5 +250,23 @@ test('围住小猫时仅在最后一步同时切断出口才标记新封锁', ()
     const result = core.applyPlayerMove(s, 41);
     assert.equal(result.result, 'win');
     assert.equal(result.sealedNow, hadExit);
+  }
+});
+
+test('最短路前缀与后缀相乘得到的受阻路径数与逐格封锁重算一致', () => {
+  const n = 13, start = 84;
+  const nb = core.hexNeighborsTable(n);
+  for (const seed of [1, 27, 93]) {
+    const { blocked } = core.createStateFromBoard(core.generateBoard('expert', seed));
+    const { dist, ways } = core.bfsFromEdges(n, blocked);
+    const prefixes = core.shortestPrefixes(nb, dist, start);
+    for (let i = 0; i < blocked.length; i++) {
+      if (blocked[i] || i === start) continue;
+      blocked[i] = 1;
+      const post = core.bfsFromEdges(n, blocked);
+      blocked[i] = 0;
+      const remaining = post.dist[start] === dist[start] ? post.ways[start] : 0;
+      assert.equal(ways[start] - (prefixes.get(i) || 0) * ways[i], remaining);
+    }
   }
 });
