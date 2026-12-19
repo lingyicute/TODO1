@@ -2020,7 +2020,7 @@
         $('#hintLeft').textContent = String(G.hints);
         $('#btnHint').disabled = G.hints <= 0 || s.over;
         $('#btnUndo').disabled = !s.history.length || s.over;
-        $('#btnReset').disabled = s.moves === 0 && !s.over;
+        $('#btnReset').disabled = s.over ? isEndless : s.moves === 0;
 
         $$('.diff-btn').forEach(b => {
           const active = b.dataset.mode === G.mode;
@@ -2098,8 +2098,8 @@
       }
 
       function restartSameBoard() {
+        if (!G || (G.mode === 'endless' && G.state.over)) return;
         clearTimeout(resultTimer);
-        if (!G) return;
         clearHint();
         const { board } = G.state;
         G.state = createStateFromBoard(board);
@@ -2614,7 +2614,7 @@
           if (e.repeat) return;
           const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
           if (k === 'z' || k === 'Backspace') { e.preventDefault(); handleUndo(); }
-          else if (k === 'r') { e.preventDefault(); guardAbandon(restartSameBoard); }
+          else if (k === 'r') { e.preventDefault(); $('#btnReset').click(); }
           else if (k === 'h') { e.preventDefault(); handleHint(); }
           else if (k === 'n') { e.preventDefault(); guardAbandon(() => startNewGame(G.mode)); }
           else if (k === 'm') { e.preventDefault(); toggleSound(); }
