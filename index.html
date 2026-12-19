@@ -1045,7 +1045,7 @@
     </div>
   </main>
 
-  <div class="scrim" id="scrim"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+  <div class="scrim" id="scrim"><div class="dialog" id="dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="dialogTitle"></div></div>
   <div class="toast" id="toast" aria-live="polite" aria-atomic="true"></div>
 
   <script>
@@ -1556,6 +1556,7 @@
       let timerStarted = false;
       let lastTick = 0;
       let dialogClosable = true;
+      let dialogReturnFocus = null;
 
       /* ====================================================================
          MATERIAL YOU THEME ENGINE
@@ -2351,7 +2352,7 @@
         clearTimeout(resultTimer);
         dialogClosable = closable;
         const dlg = $('#dialog');
-        dlg.innerHTML = `<div class="d-icon">${icon || ICON_INFO}</div><h2>${title}</h2><div class="d-body">${body}</div><div class="d-actions"></div>`;
+        dlg.innerHTML = `<div class="d-icon">${icon || ICON_INFO}</div><h2 id="dialogTitle">${title}</h2><div class="d-body">${body}</div><div class="d-actions"></div>`;
         const box = $('.d-actions', dlg);
         (actions || [{ label: '好的', fill: true }]).forEach(a => {
           const b = document.createElement('button');
@@ -2361,13 +2362,21 @@
           b.onclick = () => { closeDialog(true); if (a.fn) a.fn(); };
           box.appendChild(b);
         });
+        if (!$('#scrim').classList.contains('show')) dialogReturnFocus = document.activeElement;
+        $('header').inert = true;
+        $('main').inert = true;
         $('#scrim').classList.add('show');
+        dlg.focus({ preventScroll: true });
         if (onOpen) onOpen(dlg);
       }
 
       function closeDialog(force) {
         if (!force && !dialogClosable) return;
         $('#scrim').classList.remove('show');
+        $('header').inert = false;
+        $('main').inert = false;
+        dialogReturnFocus?.focus({ preventScroll: true });
+        dialogReturnFocus = null;
       }
 
       let toastTimer = 0;
