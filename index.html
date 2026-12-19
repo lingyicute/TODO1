@@ -1839,6 +1839,10 @@
 
         catEl = document.createElement('div');
         catEl.className = 'cat-ent';
+        catEl.addEventListener('animationend', e => {
+          if (e.animationName === 'catHop') e.currentTarget.classList.remove('is-hopping');
+          if (e.animationName === 'catWiggle') e.currentTarget.classList.remove('is-wiggle');
+        });
         catEl.style.width = `${wPct.toFixed(4)}%`;
         catEl.style.height = `${hPct.toFixed(4)}%`;
         catEl.innerHTML = `<div class="cat-wrap">${catSVGMarkup()}</div>`;
@@ -2159,7 +2163,7 @@
         if (s.over) return;
 
         if (idx === s.cat) {
-          catEl.classList.remove('is-wiggle');
+          catEl.classList.remove('is-wiggle', 'is-hopping');
           void catEl.offsetWidth;
           catEl.classList.add('is-wiggle');
           sfxCatHop();
@@ -2176,7 +2180,7 @@
         burstParticles(hexEls[idx]);
 
         if (res.movedTo >= 0) {
-          catEl.classList.remove('is-hopping');
+          catEl.classList.remove('is-wiggle', 'is-hopping');
           void catEl.offsetWidth;
           catEl.classList.add('is-hopping');
           if (res.result === 'continue') sfxCatHop();
