@@ -1472,7 +1472,7 @@
         if (catCand.length === 0) {
           state.over = true;
           state.won = true;
-          return { result: 'win', movedTo: -1, sealedNow: true };
+          return { result: 'win', movedTo: -1, sealedNow: hadExit };
         }
 
         const nextCat = chooseCatMove(state.n, state.blocked, state.cat, state.board.ai, rnd);
@@ -1485,13 +1485,6 @@
           state.won = false;
           state.escapedExit = nextCat;
           return { result: 'escape', movedTo: nextCat };
-        }
-
-        const nextNeighbors = hexNeighborsTable(state.n)[state.cat].filter(v => !state.blocked[v]);
-        if (nextNeighbors.length === 0) {
-          state.over = true;
-          state.won = true;
-          return { result: 'win', movedTo: nextCat, sealedNow: true };
         }
 
         const afterCatBfs = bfsFromEdges(state.n, state.blocked);

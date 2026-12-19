@@ -241,3 +241,14 @@ test('弹窗与后台停留只扣除实际暂停时间，结算不丢最后不�
   now = 1750; tick();
   assert.equal(ui.elapsed(), 630);
 });
+
+test('围住小猫时仅在最后一步同时切断出口才标记新封锁', () => {
+  for (const hadExit of [false, true]) {
+    const s = core.createStateFromBoard({ n: 9, catStart: 40, fixed: [] });
+    s.blocked.fill(1);
+    s.blocked.fill(0, 40, hadExit ? 45 : 42);
+    const result = core.applyPlayerMove(s, 41);
+    assert.equal(result.result, 'win');
+    assert.equal(result.sealedNow, hadExit);
+  }
+});
