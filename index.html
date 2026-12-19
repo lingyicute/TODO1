@@ -2027,6 +2027,11 @@
           b.classList.toggle('active', active);
           b.setAttribute('aria-checked', String(active));
         });
+        const nextLabel = canAdvance() ? `进入第 ${G.endlessLevel + 1} 关` : '';
+        $('.endless-copy strong').textContent = nextLabel || '无尽模式';
+        const newLabel = nextLabel || '新的一局';
+        $('#btnNew').setAttribute('aria-label', newLabel);
+        $('#btnNew').title = `${newLabel} (N)`;
         const endlessBtn = $('#btnEndless');
         endlessBtn.classList.toggle('active', isEndless);
         endlessBtn.setAttribute('aria-pressed', String(isEndless));
@@ -2114,6 +2119,15 @@
         persistGame();
       }
 
+      function canAdvance() {
+        return G.mode === 'endless' && G.state.over && G.state.won;
+      }
+
+      function advanceEndless() {
+        if (!canAdvance()) return;
+        startNewGame('endless', { level: G.endlessLevel + 1, score: G.endlessScore, traps: G.endlessTraps });
+      }
+
       function restoreOrStart() {
         const saved = loadJSON(STORAGE.save, null);
         if (saved && MODES[saved.mode] && Number.isInteger(saved.seed)) {
@@ -2149,8 +2163,8 @@
             renderHUD();
             if (state.over) {
               // 之前结束但未开始下一局：直接重新开新局比卡在旧结算更好，或轻提示
-              if (G.mode === 'endless' && state.won) {
-                startNewGame('endless', { level: G.endlessLevel + 1, score: G.endlessScore, traps: G.endlessTraps });
+              if (canAdvance()) {
+                advanceEndless();
               } else {
                 startNewGame(prefs.mode || saved.mode);
               }
@@ -2267,7 +2281,7 @@
               </div>`,
             actions: [
               { label: '查看棋盘' },
-              { label: `进入第 ${nextLv} 关`, fill: true, fn: () => startNewGame('endless', { level: nextLv, score: G.endlessScore, traps: G.endlessTraps }) }
+              { label: `进入第 ${nextLv} 关`, fill: true, fn: advanceEndless }
             ]
           }), 520);
           return;
@@ -2547,6 +2561,7 @@
         });
 
         $('#btnEndless').onclick = () => {
+          if (canAdvance()) return advanceEndless();
           if (G && G.mode === 'endless' && G.state.moves === 0 && G.endlessLevel === 1 && !G.state.over) return;
           guardAbandon(() => startNewGame('endless'));
         };
@@ -2576,7 +2591,7 @@
         $('#btnUndo').onclick = handleUndo;
         $('#btnReset').onclick = () => guardAbandon(restartSameBoard);
         $('#btnHint').onclick = handleHint;
-        $('#btnNew').onclick = () => guardAbandon(() => startNewGame(G.mode));
+        $('#btnNew').onclick = () => canAdvance() ? advanceEndless() : guardAbandon(() => startNewGame(G.mode));
 
         $('#btnTheme').onclick = () => { themeCfg.dark = !themeCfg.dark; applyTheme(); };
         $('#btnPalette').onclick = showPalette;
@@ -2616,7 +2631,7 @@
           if (k === 'z' || k === 'Backspace') { e.preventDefault(); handleUndo(); }
           else if (k === 'r') { e.preventDefault(); $('#btnReset').click(); }
           else if (k === 'h') { e.preventDefault(); handleHint(); }
-          else if (k === 'n') { e.preventDefault(); guardAbandon(() => startNewGame(G.mode)); }
+          else if (k === 'n') { e.preventDefault(); $('#btnNew').click(); }
           else if (k === 'm') { e.preventDefault(); toggleSound(); }
         });
 
