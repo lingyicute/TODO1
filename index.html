@@ -2409,7 +2409,8 @@
       }
 
       function guardAbandon(fn) {
-        if (G && !G.state.over && (G.state.moves > 0 || (G.mode === 'endless' && G.endlessLevel > 1))) {
+        const playing = G && !G.state.over && (G.state.moves > 0 || (G.mode === 'endless' && G.endlessLevel > 1));
+        if (playing || (G && canAdvance())) {
           showDialog({
             title: '放弃当前对局？',
             body: '<p style="text-align:center">当前棋盘进度将会丢失。</p>',

@@ -189,3 +189,23 @@ test('专家前瞻会考虑相邻格以外的最短路瓶颈', () => {
   assert.deepEqual(blocked, original);
   assert.equal(move, 83);
 });
+
+test('无尽通关后切换难度仍需确认，失败后可直接切换', () => {
+  const ui = {};
+  vm.runInNewContext(script.replace('globalThis.core =', `
+    showDialog = options => { globalThis.dialog = options; };
+    globalThis.switchMode = game => {
+      G = game;
+      guardAbandon(() => { globalThis.switched = true; });
+    };
+    globalThis.core =`), ui);
+  const game = { mode: 'endless', endlessLevel: 1, state: { over: true, won: true, moves: 12 } };
+  ui.switchMode(game);
+  assert.ok(!ui.switched);
+  ui.dialog.actions[1].fn();
+  assert.ok(ui.switched);
+  ui.switched = false;
+  game.state.won = false;
+  ui.switchMode(game);
+  assert.ok(ui.switched);
+});
