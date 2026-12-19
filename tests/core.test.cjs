@@ -270,3 +270,21 @@ test('最短路前缀与后缀相乘得到的受阻路径数与逐格封锁重�
     }
   }
 });
+
+test('提示在多条最短路、绕路、封路和封闭口袋中选对格子且不改变棋盘', () => {
+  for (const [open, expected] of [
+    [null, 30],
+    [[40, 39, 38, 37, 36, 41, 42, 43, 52, 53], 39],
+    [[40, 39, 38, 37, 36, 41, 42, 43], 39],
+    [[40, 39, 38, 37, 41, 42, 43, 52], 41]
+  ]) {
+    const blocked = new Uint8Array(81);
+    if (open) {
+      blocked.fill(1);
+      for (const i of open) blocked[i] = 0;
+    }
+    const original = blocked.slice();
+    assert.equal(core.computeHint({ n: 9, cat: 40, blocked }), expected);
+    assert.deepEqual(blocked, original);
+  }
+});

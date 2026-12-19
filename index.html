@@ -1411,19 +1411,24 @@
         const before = bfsFromEdges(n, blocked);
         const enclosed = before.dist[cat] >= INF;
 
+        const moves = nb[cat].filter(v => !blocked[v]);
+        if (moves.length === 1) return moves[0];
+
+        // 分别统计各最短首步的路径，保留原来按最强首步评分的规则。
+        const routes = [];
+        if (!enclosed && before.ways[cat] < MAX_WAYS) {
+          for (const m of moves) {
+            if (before.dist[m] === before.dist[cat] - 1) {
+              routes.push([m, shortestPrefixes(nb, before.dist, m)]);
+            }
+          }
+        }
+
         let bestCell = -1;
         let bestScore = -1e15;
-
         for (let idx = 0; idx < N; idx++) {
           if (blocked[idx] || idx === cat) continue;
           blocked[idx] = 1;
-
-          // 如果直接把小猫所有邻格封死 -> 立即胜利
-          const catMoves = nb[cat].filter(v => !blocked[v]);
-          if (catMoves.length === 0) {
-            blocked[idx] = 0;
-            return idx;
-          }
 
           let score = 0;
           if (enclosed) {
@@ -1432,24 +1437,24 @@
             const isAdj = nb[cat].includes(idx) ? 1 : 0;
             score = -pocket * 1000 + isAdj * 200;
           } else {
-            const after = bfsFromEdges(n, blocked);
-            const dCat = after.dist[cat];
-            if (dCat >= INF) {
-              // 这一步能彻底封锁全部出口！优先挑选让小猫口袋最小的一步
+            let minChildDist = before.dist[cat] - 1;
+            let maxChildWays = 0;
+            for (const [m, prefixes] of routes) {
+              const lost = (prefixes.get(idx) || 0) * before.ways[idx];
+              maxChildWays = Math.max(maxChildWays, before.ways[m] - lost);
+            }
+            // 所有最短首步都失效或路径数已截断，才重新搜索绕路。
+            if (!maxChildWays) {
+              const after = bfsFromEdges(n, blocked);
+              minChildDist = after.dist[cat] - 1;
+              for (const m of moves) {
+                if (after.dist[m] === minChildDist) maxChildWays = Math.max(maxChildWays, after.ways[m]);
+              }
+            }
+            if (!maxChildWays) {
               const pocket = catPocketSize(n, blocked, cat);
               score = 1e11 - pocket * 100;
             } else {
-              // 模拟小猫最优逃跑一步后的剩余逃生距离和路径数
-              let minChildDist = INF;
-              let maxChildWays = 0;
-              for (const m of catMoves) {
-                if (after.dist[m] < minChildDist) {
-                  minChildDist = after.dist[m];
-                  maxChildWays = after.ways[m];
-                } else if (after.dist[m] === minChildDist && after.ways[m] > maxChildWays) {
-                  maxChildWays = after.ways[m];
-                }
-              }
               const isAdj = nb[cat].includes(idx) ? 1 : 0;
               const isEdge = isEdgeCell((idx / n) | 0, idx % n, n) ? 1 : 0;
               score = minChildDist * 100000 - Math.min(maxChildWays, 9999) * 12 + isAdj * 40 - isEdge * 5;
