@@ -2179,11 +2179,11 @@
         sfxBlock();
         burstParticles(hexEls[idx]);
 
-        if (res.movedTo >= 0) {
+        if (res.result === 'continue') {
           catEl.classList.remove('is-wiggle', 'is-hopping');
           void catEl.offsetWidth;
           catEl.classList.add('is-hopping');
-          if (res.result === 'continue') sfxCatHop();
+          sfxCatHop();
         }
 
         syncBoardDOM();
