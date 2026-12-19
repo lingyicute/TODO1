@@ -163,3 +163,19 @@ test('无尽模式积分随关卡提高且零外部网络请求', () => {
   assert.ok(!/https?:\/\//i.test(stripped), '页面不应包含外部资源请求');
   assert.ok(html.includes('data:font/woff2;base64,'), 'index.html 应内嵌 Nebulove base64 字体子集');
 });
+
+test('仅在切断最后一条逃生路线时提示封锁，撤销后可再次触发', () => {
+  const n = 9;
+  const s = core.createStateFromBoard({ n, ai: 'medium', catStart: 40, fixed: [] });
+  // 只留下中央一行通向右边界的走廊。
+  s.blocked.fill(1);
+  s.blocked.fill(0, 39, 45);
+  const seal = () => core.applyPlayerMove(s, 43, () => 0);
+  const result = seal();
+  assert.equal(result.result, 'continue');
+  assert.equal(result.catDist, core.INF);
+  assert.equal(result.sealedNow, true);
+  assert.ok(core.undoPlayerMove(s));
+  assert.equal(seal().sealedNow, true);
+  assert.equal(core.applyPlayerMove(s, 44).sealedNow, false);
+});

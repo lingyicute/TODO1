@@ -1463,11 +1463,11 @@
           prevCat: state.prevCat,
           moves: state.moves
         };
+        const hadExit = bfsFromEdges(state.n, state.blocked).dist[state.cat] < INF;
         state.history.push(snap);
         state.blocked[idx] = 1;
         state.moves++;
 
-        const beforeCatBfs = bfsFromEdges(state.n, state.blocked);
         const catCand = hexNeighborsTable(state.n)[state.cat].filter(v => !state.blocked[v]);
         if (catCand.length === 0) {
           state.over = true;
@@ -1499,7 +1499,7 @@
           result: 'continue',
           movedTo: nextCat,
           catDist: afterCatBfs.dist[state.cat],
-          sealedNow: beforeCatBfs.dist[snap.cat] < INF && afterCatBfs.dist[state.cat] >= INF
+          sealedNow: hadExit && afterCatBfs.dist[state.cat] >= INF
         };
       }
 
