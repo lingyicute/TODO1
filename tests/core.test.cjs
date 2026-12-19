@@ -209,3 +209,35 @@ test('无尽通关后切换难度仍需确认，失败后可直接切换', () =>
   ui.switchMode(game);
   assert.ok(ui.switched);
 });
+
+test('弹窗与后台停留只扣除实际暂停时间，结算不丢最后不足一拍的用时', () => {
+  let now = 0, tick, visibility;
+  const classes = new Set();
+  const el = {
+    classList: { add: k => classes.add(k), remove: k => classes.delete(k), contains: k => classes.has(k) },
+    appendChild() {}, focus() {}, setAttribute() {}, addEventListener() {}, dataset: {},
+    querySelector: () => el
+  };
+  const document = {
+    hidden: false, querySelector: () => el, createElement: () => ({ ...el }),
+    addEventListener(type, fn) { if (type === 'visibilitychange') visibility = fn; }
+  };
+  const ui = { document, performance: { now: () => now }, setInterval: fn => { tick = fn; }, clearTimeout() {} };
+  vm.runInNewContext(script.replace('globalThis.core =', `
+    bindEvents();
+    G = { mode: 'medium', state: { over: false, cat: 40, blocked: [] } };
+    timerStarted = true;
+    applyPlayerMove = s => { s.over = true; return null; };
+    Object.assign(globalThis, { showDialog, closeDialog, handleHexClick, elapsed: () => elapsedMs });
+    globalThis.core =`), ui);
+  now = 240; ui.showDialog({});
+  now = 250; tick();
+  now = 260; ui.closeDialog();
+  now = 500; tick();
+  assert.equal(ui.elapsed(), 480);
+  now = 520; document.hidden = true; visibility();
+  now = 1520; document.hidden = false; visibility();
+  now = 1650; ui.handleHexClick(41);
+  now = 1750; tick();
+  assert.equal(ui.elapsed(), 630);
+});

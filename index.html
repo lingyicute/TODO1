@@ -2195,7 +2195,7 @@
         if (s.blocked[idx]) return;
 
         clearHint();
-        if (!timerStarted) lastTick = performance.now();
+        tickClock();
         timerStarted = true;
         const res = applyPlayerMove(s, idx);
         if (!res) return;
@@ -2370,6 +2370,7 @@
          ==================================================================== */
       function showDialog({ icon, title, body, actions, closable = true, onOpen }) {
         clearTimeout(resultTimer);
+        tickClock();
         dialogClosable = closable;
         const dlg = $('#dialog');
         dlg.innerHTML = `<div class="d-icon">${icon || ICON_INFO}</div><h2 id="dialogTitle">${title}</h2><div class="d-body">${body}</div><div class="d-actions"></div>`;
@@ -2392,6 +2393,7 @@
 
       function closeDialog(force) {
         if (!force && !dialogClosable) return;
+        tickClock();
         $('#scrim').classList.remove('show');
         $('header').inert = false;
         $('main').inert = false;
@@ -2549,6 +2551,14 @@
       /* ====================================================================
          EVENTS & INIT
          ==================================================================== */
+      function tickClock(hidden = document.hidden) {
+        const now = performance.now();
+        const dt = now - lastTick;
+        lastTick = now;
+        if (hidden || !timerStarted || !G || G.state.over || G.mode === 'endless') return;
+        if (!$('#scrim').classList.contains('show')) elapsedMs += dt;
+      }
+
       function bindEvents() {
         const grid = $('#diffGrid');
         DIFF_ORDER.forEach(k => {
@@ -2645,28 +2655,19 @@
         const val2El = $('#val2');
         lastTick = performance.now();
         document.addEventListener('visibilitychange', () => {
-          const now = performance.now();
-          const dt = now - lastTick;
-          lastTick = now;
+          // 结算切换前的时间段，恢复前台时跳过后台停留时间。
+          tickClock(!document.hidden);
           if (!document.hidden || !timerStarted || !G || G.state.over || G.mode === 'endless') return;
-          if (!$('#scrim').classList.contains('show')) elapsedMs += dt;
           // 切到后台时只更新本页的存档，不覆盖其他标签页的新进度。
           try {
             if (lastSave && localStorage.getItem(STORAGE.save) === lastSave) persistGame();
           } catch (_) {}
         });
         setInterval(() => {
-          const now = performance.now();
-          const dt = now - lastTick;
-          lastTick = now;
-          if (!G || document.hidden || $('#scrim').classList.contains('show')) return;
-          if (timerStarted && !G.state.over) {
-            elapsedMs += dt;
-            if (G.mode !== 'endless') {
-              const t = fmtTime(elapsedMs);
-              if (val2El.textContent !== t) val2El.textContent = t;
-            }
-          }
+          tickClock();
+          if (!G || document.hidden || !timerStarted || G.state.over || G.mode === 'endless') return;
+          const t = fmtTime(elapsedMs);
+          if (val2El.textContent !== t) val2El.textContent = t;
         }, 250);
       }
 
